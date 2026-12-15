@@ -1,5 +1,7 @@
 import { User } from '@supabase/supabase-js'
 import {
+  Bell,
+  BellRing,
   BookOpen,
   BrainCircuit,
   Cloud,
@@ -30,7 +32,9 @@ interface HeaderProps {
   dailyStreak: number
   user: User | null
   syncState: SyncState
+  pushEnabled: boolean
   onOpenAuthModal: () => void
+  onOpenReminderModal: () => void
 }
 
 export function Header({
@@ -47,7 +51,9 @@ export function Header({
   dailyStreak,
   user,
   syncState,
+  pushEnabled,
   onOpenAuthModal,
+  onOpenReminderModal,
 }: HeaderProps) {
   const [showSettings, setShowSettings] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
@@ -149,6 +155,23 @@ export function Header({
                 <Share2 className="h-3.5 w-3.5" />
                 <span>分享／備份</span>
               </>
+            )}
+          </button>
+
+          {/* Daily Push Reminder Bell */}
+          <button
+            onClick={onOpenReminderModal}
+            aria-label="設定每日推播提醒"
+            title="每日連勝推播提醒"
+            className={`relative flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+              pushEnabled
+                ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#059669] hover:bg-[#D1FAE5]'
+                : 'border-[#E7E2D8] bg-white text-[#44403C] hover:bg-[#F5F2EB]'
+            }`}
+          >
+            {pushEnabled ? <BellRing className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
+            {pushEnabled && (
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#059669] ring-2 ring-white" />
             )}
           </button>
 

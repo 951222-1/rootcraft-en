@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AffixSheetView } from './components/AffixSheetView'
 import { AuthModal } from './components/AuthModal'
 import { Header } from './components/Header'
@@ -6,12 +6,18 @@ import { LearningPathView } from './components/LearningPathView'
 import { LessonModeConfig, LessonPlayer } from './components/LessonPlayer'
 import { MobileBottomNav } from './components/MobileBottomNav'
 import { QuizView } from './components/QuizView'
+import { ReminderModal } from './components/ReminderModal'
 import { RootDetailView } from './components/RootDetailView'
 import { ROOTS } from './data/roots'
 import { useAuth } from './hooks/useAuth'
 import { useProgress } from './hooks/useProgress'
 import { useSpeech } from './hooks/useSpeech'
 import { ActiveTab } from './types'
+import {
+  getActivePushSubscription,
+  loadReminderPref,
+  syncPushProgressSilently,
+} from './utils/notifications'
 
 export default function App() {
   const {
@@ -47,7 +53,25 @@ export default function App() {
   const [selectedRootId, setSelectedRootId] = useState<string | null>(null)
   const [quizRootFilter, setQuizRootFilter] = useState<string | null>(null)
   const [authModalOpen, setAuthModalOpen] = useState(false)
+  const [reminderModalOpen, setReminderModalOpen] = useState(false)
+  const [pushEnabled, setPushEnabled] = useState(() => loadReminderPref().enabled)
   const [activeLesson, setActiveLesson] = useState<LessonModeConfig | null>(null)
+
+  // Check active browser push subscription on mount
+  useEffect(() => {
+    getActivePushSubscription().then((sub) => {
+      setPushEnabled(Boolean(sub))
+    })
+  }, [])
+
+  // Keep push server aware of today's streak/study status so smart skip works accurately
+  useEffect(() => {
+    if (!pushEnabled) return
+    syncPushProgressSilently(
+      progress.gamification.dailyStreak,
+      progress.gamification.lastStudyDate
+    )
+  }, [pushEnabled, progress.gamification.dailyStreak, progress.gamification.lastStudyDate])
 
   const selectedRoot = selectedRootId
     ? ROOTS.find((r) => r.id === selectedRootId) ?? null
@@ -101,7 +125,9 @@ export default function App() {
         dailyStreak={progress.gamification.dailyStreak}
         user={user}
         syncState={syncState}
+        pushEnabled={pushEnabled}
         onOpenAuthModal={() => setAuthModalOpen(true)}
+        onOpenReminderModal={() => setReminderModalOpen(true)}
       />
 
       <main className="mx-auto max-w-6xl px-4 pt-5 pb-24 sm:px-6 sm:pt-7 md:pb-12">
@@ -122,9 +148,11 @@ export default function App() {
           ) : (
             <LearningPathView
               progress={progress}
+              pushEnabled={pushEnabled}
               onStartRootLesson={handleStartRootLesson}
               onStartDailyReview={handleStartDailyReview}
               onOpenRootDetail={handleOpenRoot}
+              onOpenReminderModal={() => setReminderModalOpen(true)}
               onSpeak={speak}
             />
           ))}
@@ -176,6 +204,14 @@ export default function App() {
         onSyncNow={syncNow}
         onExportBackup={exportBackupCode}
         onImportBackup={importBackupCode}
+      />
+
+      <ReminderModal
+        open={reminderModalOpen}
+        onClose={() => setReminderModalOpen(false)}
+        dailyStreak={progress.gamification.dailyStreak}
+        lastStudiedDate={progress.gamification.lastStudyDate}
+        onPushStateChange={setPushEnabled}
       />
 
       {activeLesson && (

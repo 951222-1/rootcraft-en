@@ -1,4 +1,5 @@
 import {
+  BellRing,
   BookOpen,
   CheckCircle2,
   Crown,
@@ -23,9 +24,11 @@ import { MorphemeLegend } from './MorphemeBadge'
 
 interface LearningPathViewProps {
   progress: UserProgress
+  pushEnabled: boolean
   onStartRootLesson: (rootId: string) => void
   onStartDailyReview: () => void
   onOpenRootDetail: (rootId: string) => void
+  onOpenReminderModal: () => void
   onSpeak: (text: string, id?: string) => void
 }
 
@@ -34,9 +37,11 @@ const PATH_OFFSETS = [0, 44, 62, 16, -46]
 
 export function LearningPathView({
   progress,
+  pushEnabled,
   onStartRootLesson,
   onStartDailyReview,
   onOpenRootDetail,
+  onOpenReminderModal,
   onSpeak,
 }: LearningPathViewProps) {
   const [viewMode, setViewMode] = useState<'path' | 'grid'>('path')
@@ -185,6 +190,18 @@ export function LearningPathView({
                 </div>
               </div>
             </div>
+
+            <button
+              onClick={onOpenReminderModal}
+              className={`mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                pushEnabled
+                  ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] hover:bg-[#D1FAE5]'
+                  : 'border-[#FED7AA] bg-white text-[#9A3412] hover:bg-[#FFF7ED]'
+              }`}
+            >
+              <BellRing className="h-3.5 w-3.5" />
+              {pushEnabled ? '已開啟每日手機背景推播提醒（點擊修改）' : '開啟每日手機推播提醒，不怕連勝中斷！'}
+            </button>
           </div>
         </div>
       </section>
