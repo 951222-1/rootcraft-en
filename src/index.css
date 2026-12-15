@@ -27,7 +27,6 @@
   font-family: var(--font-mono);
 }
 
-/* Custom subtle paper texture background */
 .paper-grid {
   background-image: radial-gradient(#E7E2D8 1px, transparent 1px);
   background-size: 24px 24px;
@@ -36,7 +35,7 @@
 @keyframes pop-in {
   0% {
     opacity: 0;
-    transform: translateY(6px) scale(0.98);
+    transform: translateY(8px) scale(0.97);
   }
   100% {
     opacity: 1;
@@ -44,6 +43,42 @@
   }
 }
 
+@keyframes slide-up {
+  0% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes gentle-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
 .animate-pop-in {
-  animation: pop-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: pop-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-up {
+  animation: slide-up 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-shake {
+  animation: shake 0.36s ease-in-out;
+}
+
+.animate-gentle-bounce {
+  animation: gentle-bounce 1.8s ease-in-out infinite;
 }

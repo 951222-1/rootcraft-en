@@ -3,11 +3,14 @@ import {
   BookOpen,
   BrainCircuit,
   Cloud,
+  Flame,
   Layers,
   RotateCcw,
   Settings2,
   Share2,
   Volume2,
+  VolumeX,
+  Zap,
 } from 'lucide-react'
 import { useState } from 'react'
 import { SyncState } from '../hooks/useProgress'
@@ -18,11 +21,13 @@ interface HeaderProps {
   onSelectTab: (tab: ActiveTab) => void
   accent: TTSAccent
   speed: TTSSpeed
+  soundEnabled: boolean
   onChangeAccent: (accent: TTSAccent) => void
   onChangeSpeed: (speed: TTSSpeed) => void
+  onToggleSound: () => void
   onResetProgress: () => void
-  masteredWordsCount: number
-  totalWordsCount: number
+  xp: number
+  dailyStreak: number
   user: User | null
   syncState: SyncState
   onOpenAuthModal: () => void
@@ -33,11 +38,13 @@ export function Header({
   onSelectTab,
   accent,
   speed,
+  soundEnabled,
   onChangeAccent,
   onChangeSpeed,
+  onToggleSound,
   onResetProgress,
-  masteredWordsCount,
-  totalWordsCount,
+  xp,
+  dailyStreak,
   user,
   syncState,
   onOpenAuthModal,
@@ -46,9 +53,9 @@ export function Header({
   const [confirmReset, setConfirmReset] = useState(false)
 
   const navItems: { id: ActiveTab; label: string; icon: typeof BookOpen }[] = [
-    { id: 'learn', label: '字根探索', icon: BookOpen },
-    { id: 'quiz', label: '互動測驗', icon: BrainCircuit },
-    { id: 'affixes', label: '字首字尾表', icon: Layers },
+    { id: 'learn', label: '闖關地圖', icon: BookOpen },
+    { id: 'quiz', label: '自由練習', icon: BrainCircuit },
+    { id: 'affixes', label: '50積木表', icon: Layers },
   ]
 
   const userName =
@@ -62,25 +69,24 @@ export function Header({
         {/* Brand */}
         <button
           onClick={() => onSelectTab('learn')}
-          className="flex items-center gap-2.5 text-left transition-opacity hover:opacity-85 cursor-pointer"
+          className="flex items-center gap-2 text-left transition-opacity hover:opacity-85 cursor-pointer"
         >
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1C1917] text-[#FAF8F4] shadow-sm">
             <span className="font-display text-lg font-bold tracking-tight">R</span>
           </div>
           <div className="min-w-0">
             <div className="flex items-baseline gap-1.5">
-              <span className="font-display text-lg font-bold tracking-tight text-[#1C1917]">
+              <span className="font-display text-base font-bold tracking-tight text-[#1C1917] sm:text-lg">
                 RootCraft
               </span>
-              <span className="text-xs font-semibold text-[#C2410C]">字根學堂</span>
+              <span className="hidden text-xs font-semibold text-[#C2410C] sm:inline">
+                字根學堂
+              </span>
             </div>
-            <p className="hidden text-[11px] text-[#78716C] lg:block">
-              像拼樂高一樣學懂英文單字
-            </p>
           </div>
         </button>
 
-        {/* Desktop Primary Nav (hidden on mobile because MobileBottomNav handles thumb reach) */}
+        {/* Desktop Primary Nav */}
         <nav className="hidden items-center gap-1 rounded-2xl border border-[#E7E2D8] bg-white p-1 shadow-xs md:flex">
           {navItems.map((item) => {
             const Icon = item.icon
@@ -102,23 +108,33 @@ export function Header({
           })}
         </nav>
 
-        {/* Right Controls */}
-        <div className="relative flex items-center gap-2">
-          {/* Compact progress pill on mobile & desktop */}
-          <div className="flex items-center gap-1.5 rounded-full border border-[#E7E2D8] bg-white px-2.5 py-1.5 text-xs font-medium text-[#57534E]">
-            <span className="h-2 w-2 rounded-full bg-[#059669]" />
-            <span>
-              <strong className="text-[#1C1917]">{masteredWordsCount}</strong>/{totalWordsCount}
-            </span>
+        {/* Right Gamification Pills + Settings */}
+        <div className="relative flex items-center gap-1.5 sm:gap-2">
+          {/* Streak Flame */}
+          <div
+            title="連續學習天數"
+            className="flex items-center gap-1 rounded-full border border-[#FED7AA] bg-[#FFF7ED] px-2.5 py-1 text-xs font-extrabold text-[#EA580C]"
+          >
+            <Flame className="h-3.5 w-3.5 fill-[#EA580C]" />
+            <span>{dailyStreak}</span>
           </div>
 
-          {/* Cloud Sync / Share button */}
+          {/* XP Pill */}
+          <div
+            title="累積經驗值"
+            className="flex items-center gap-1 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1 text-xs font-extrabold text-[#B45309]"
+          >
+            <Zap className="h-3.5 w-3.5 fill-[#F59E0B] text-[#D97706]" />
+            <span>{xp}</span>
+          </div>
+
+          {/* Share / Cloud button (desktop/tablet) */}
           <button
             onClick={onOpenAuthModal}
-            className={`hidden items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer sm:inline-flex ${
+            className={`hidden items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer sm:inline-flex ${
               user
                 ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] hover:bg-[#D1FAE5]'
-                : 'border-[#FED7AA] bg-[#FFF7ED] text-[#9A3412] hover:bg-[#FFEDD5]'
+                : 'border-[#E7E2D8] bg-white text-[#44403C] hover:bg-[#F5F2EB]'
             }`}
           >
             {user ? (
@@ -126,31 +142,30 @@ export function Header({
                 <Cloud
                   className={`h-4 w-4 ${syncState === 'syncing' ? 'animate-pulse' : ''}`}
                 />
-                <span className="max-w-[96px] truncate">{userName}</span>
+                <span className="max-w-[84px] truncate">{userName}</span>
               </>
             ) : (
               <>
                 <Share2 className="h-3.5 w-3.5" />
-                <span>雲端同步／分享</span>
+                <span>分享／備份</span>
               </>
             )}
           </button>
 
-          {/* Voice Settings Button */}
+          {/* Voice & Sound Settings */}
           <button
             onClick={() => {
               setShowSettings((v) => !v)
               setConfirmReset(false)
             }}
-            aria-label="語音與學習設定"
-            className={`flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+            aria-label="語音與音效設定"
+            className={`flex h-9 w-9 items-center justify-center rounded-xl border text-xs font-semibold transition-colors cursor-pointer sm:w-auto sm:px-2.5 ${
               showSettings
                 ? 'border-[#1C1917] bg-[#1C1917] text-white'
                 : 'border-[#E7E2D8] bg-white text-[#44403C] hover:bg-[#F5F2EB]'
             }`}
           >
             <Settings2 className="h-4 w-4" />
-            <span className="hidden lg:inline">語音設定</span>
           </button>
 
           {showSettings && (
@@ -163,14 +178,38 @@ export function Header({
                 }}
               />
               <div className="animate-pop-in absolute right-0 top-12 z-50 w-72 rounded-2xl border border-[#E7E2D8] bg-white p-4 shadow-xl">
-                <div className="mb-3 flex items-center gap-2 text-sm font-bold text-[#1C1917]">
-                  <Volume2 className="h-4 w-4 text-[#C2410C]" />
-                  發音朗讀設定 (TTS)
+                <div className="mb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#1C1917]">
+                    <Volume2 className="h-4 w-4 text-[#C2410C]" />
+                    語音與音效設定
+                  </div>
+                </div>
+
+                {/* Game Sound FX toggle */}
+                <div className="mb-3 flex items-center justify-between rounded-xl border border-[#E7E2D8] bg-[#FAF8F4] px-3 py-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#1C1917]">
+                    {soundEnabled ? (
+                      <Volume2 className="h-4 w-4 text-[#059669]" />
+                    ) : (
+                      <VolumeX className="h-4 w-4 text-[#A8A29E]" />
+                    )}
+                    互動答題音效
+                  </div>
+                  <button
+                    onClick={onToggleSound}
+                    className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                      soundEnabled
+                        ? 'bg-[#059669] text-white'
+                        : 'bg-[#E7E2D8] text-[#57534E]'
+                    }`}
+                  >
+                    {soundEnabled ? '已開啟' : '已靜音'}
+                  </button>
                 </div>
 
                 {/* Accent */}
                 <div className="mb-3">
-                  <div className="mb-1.5 text-xs font-medium text-[#78716C]">發音口音</div>
+                  <div className="mb-1.5 text-xs font-medium text-[#78716C]">朗讀口音</div>
                   <div className="grid grid-cols-2 gap-1.5">
                     {(
                       [
@@ -181,7 +220,7 @@ export function Header({
                       <button
                         key={opt.val}
                         onClick={() => onChangeAccent(opt.val)}
-                        className={`min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`min-h-[36px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                           accent === opt.val
                             ? 'border-[#C2410C] bg-[#FFF7ED] text-[#9A3412]'
                             : 'border-[#E7E2D8] bg-[#FAF8F4] text-[#57534E] hover:bg-[#F5F2EB]'
@@ -199,15 +238,15 @@ export function Header({
                   <div className="grid grid-cols-3 gap-1.5">
                     {(
                       [
-                        { val: 0.75, label: '慢速 0.75x' },
-                        { val: 0.95, label: '標準 1.0x' },
-                        { val: 1.1, label: '流利 1.1x' },
+                        { val: 0.75, label: '慢速' },
+                        { val: 0.95, label: '標準' },
+                        { val: 1.1, label: '流利' },
                       ] as const
                     ).map((opt) => (
                       <button
                         key={opt.val}
                         onClick={() => onChangeSpeed(opt.val)}
-                        className={`min-h-[38px] rounded-xl border px-2 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`min-h-[36px] rounded-xl border px-2 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                           speed === opt.val
                             ? 'border-[#C2410C] bg-[#FFF7ED] text-[#9A3412]'
                             : 'border-[#E7E2D8] bg-[#FAF8F4] text-[#57534E] hover:bg-[#F5F2EB]'
@@ -220,11 +259,6 @@ export function Header({
                 </div>
 
                 <div className="border-t border-[#E7E2D8] pt-3">
-                  <p className="mb-2 text-[11px] text-[#78716C]">
-                    {user
-                      ? '已啟用雲端帳號同步，進度會自動跨裝置儲存。'
-                      : '學習進度自動儲存在本機瀏覽器；登入雲端帳號可跨手機同步。'}
-                  </p>
                   {!confirmReset ? (
                     <button
                       onClick={() => setConfirmReset(true)}

@@ -18,9 +18,9 @@ export function MobileBottomNav({
   syncState,
 }: MobileBottomNavProps) {
   const tabs: { id: ActiveTab; label: string; icon: typeof BookOpen }[] = [
-    { id: 'learn', label: '字根探索', icon: BookOpen },
-    { id: 'quiz', label: '互動測驗', icon: BrainCircuit },
-    { id: 'affixes', label: '積木速查', icon: Layers },
+    { id: 'learn', label: '闖關地圖', icon: BookOpen },
+    { id: 'quiz', label: '自由練習', icon: BrainCircuit },
+    { id: 'affixes', label: '50積木表', icon: Layers },
   ]
 
   return (

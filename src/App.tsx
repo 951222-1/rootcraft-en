@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { AffixSheetView } from './components/AffixSheetView'
 import { AuthModal } from './components/AuthModal'
 import { Header } from './components/Header'
+import { LearningPathView } from './components/LearningPathView'
+import { LessonModeConfig, LessonPlayer } from './components/LessonPlayer'
 import { MobileBottomNav } from './components/MobileBottomNav'
 import { QuizView } from './components/QuizView'
 import { RootDetailView } from './components/RootDetailView'
-import { RootListView } from './components/RootListView'
-import { ALL_WORDS, ROOTS } from './data/roots'
+import { ROOTS } from './data/roots'
 import { useAuth } from './hooks/useAuth'
 import { useProgress } from './hooks/useProgress'
 import { useSpeech } from './hooks/useSpeech'
@@ -31,8 +32,10 @@ export default function App() {
     toggleWordMastered,
     toggleRootMastered,
     recordQuizAnswer,
+    completeLesson,
     updateAccent,
     updateSpeed,
+    toggleSound,
     resetProgress,
     exportBackupCode,
     importBackupCode,
@@ -44,6 +47,7 @@ export default function App() {
   const [selectedRootId, setSelectedRootId] = useState<string | null>(null)
   const [quizRootFilter, setQuizRootFilter] = useState<string | null>(null)
   const [authModalOpen, setAuthModalOpen] = useState(false)
+  const [activeLesson, setActiveLesson] = useState<LessonModeConfig | null>(null)
 
   const selectedRoot = selectedRootId
     ? ROOTS.find((r) => r.id === selectedRootId) ?? null
@@ -64,10 +68,21 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const handleQuizRoot = (rootId: string) => {
-    setQuizRootFilter(rootId)
-    setActiveTab('quiz')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  const handleStartRootLesson = (rootId: string) => {
+    markVisitedRoot(rootId)
+    setActiveLesson({ kind: 'root', rootId })
+  }
+
+  const handleStartDailyReview = () => {
+    setActiveLesson({
+      kind: 'daily-review',
+      weakWordIds: progress.quizStats.weakWordIds,
+      masteredWordIds: progress.masteredWordIds,
+    })
+  }
+
+  const handleStartAffixDrill = () => {
+    setActiveLesson({ kind: 'affix-drill' })
   }
 
   return (
@@ -77,17 +92,19 @@ export default function App() {
         onSelectTab={handleSelectTab}
         accent={progress.settings.accent}
         speed={progress.settings.speed}
+        soundEnabled={progress.settings.soundEnabled}
         onChangeAccent={updateAccent}
         onChangeSpeed={updateSpeed}
+        onToggleSound={toggleSound}
         onResetProgress={resetProgress}
-        masteredWordsCount={progress.masteredWordIds.length}
-        totalWordsCount={ALL_WORDS.length}
+        xp={progress.gamification.xp}
+        dailyStreak={progress.gamification.dailyStreak}
         user={user}
         syncState={syncState}
         onOpenAuthModal={() => setAuthModalOpen(true)}
       />
 
-      <main className="mx-auto max-w-6xl px-4 pt-5 pb-24 sm:px-6 sm:pt-8 md:pb-12">
+      <main className="mx-auto max-w-6xl px-4 pt-5 pb-24 sm:px-6 sm:pt-7 md:pb-12">
         {activeTab === 'learn' &&
           (selectedRoot ? (
             <RootDetailView
@@ -100,17 +117,14 @@ export default function App() {
               onToggleWord={toggleWordMastered}
               onToggleRoot={toggleRootMastered}
               onSpeak={speak}
-              onQuizThisRoot={handleQuizRoot}
+              onQuizThisRoot={handleStartRootLesson}
             />
           ) : (
-            <RootListView
+            <LearningPathView
               progress={progress}
-              onSelectRoot={handleOpenRoot}
-              onStartQuickQuiz={() => {
-                setQuizRootFilter(null)
-                setActiveTab('quiz')
-                window.scrollTo({ top: 0, behavior: 'smooth' })
-              }}
+              onStartRootLesson={handleStartRootLesson}
+              onStartDailyReview={handleStartDailyReview}
+              onOpenRootDetail={handleOpenRoot}
               onSpeak={speak}
             />
           ))}
@@ -127,12 +141,16 @@ export default function App() {
         )}
 
         {activeTab === 'affixes' && (
-          <AffixSheetView onSpeak={speak} speakingId={speakingId} />
+          <AffixSheetView
+            onSpeak={speak}
+            speakingId={speakingId}
+            onStartAffixDrill={handleStartAffixDrill}
+          />
         )}
       </main>
 
       <footer className="hidden border-t border-[#E7E2D8] py-6 text-center text-xs text-[#A8A29E] md:block">
-        RootCraft 字根學堂 · 支援手機 PWA 與雲端跨裝置同步
+        RootCraft 字根學堂 · 40 大核心字根 · 183 高頻單字 · 50 字首字尾互動闖關平台
       </footer>
 
       <MobileBottomNav
@@ -159,6 +177,27 @@ export default function App() {
         onExportBackup={exportBackupCode}
         onImportBackup={importBackupCode}
       />
+
+      {activeLesson && (
+        <LessonPlayer
+          config={activeLesson}
+          soundEnabled={progress.settings.soundEnabled}
+          currentStreakDays={progress.gamification.dailyStreak}
+          currentStarsForRoot={
+            activeLesson.kind === 'root'
+              ? progress.gamification.rootStars[activeLesson.rootId] ?? 0
+              : 0
+          }
+          onSpeak={speak}
+          onRecordAnswer={recordQuizAnswer}
+          onCompleteLesson={completeLesson}
+          onExit={() => setActiveLesson(null)}
+          onOpenRootDetail={(rootId) => {
+            setActiveLesson(null)
+            handleOpenRoot(rootId)
+          }}
+        />
+      )}
     </div>
   )
 }
