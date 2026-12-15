@@ -1,6 +1,6 @@
 import { del, get, list, put } from '@vercel/blob'
 import { handleSchedule } from '@vercel/schedules'
-import webpush from 'web-push'
+import * as webpush from 'web-push'
 
 interface StoredPushRecord {
   subscription: {
